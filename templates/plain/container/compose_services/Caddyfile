@@ -1,0 +1,8 @@
+{
+    default_sni [localIp]
+}
+
+[resolutionaddress:port, ...] {
+    tls internal
+    reverse_proxy [targetIp:port]
+}

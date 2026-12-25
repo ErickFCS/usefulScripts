@@ -1,0 +1,15 @@
+[Unit]
+Description=Authelia auth portal
+
+[Container]
+Image=docker.io/authelia/authelia:4.39
+ContainerName=authelia
+AutoUpdate=registry
+PublishPort=127.0.0.1:9091:9091
+Volume=/var/local/authelia/config:/config:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

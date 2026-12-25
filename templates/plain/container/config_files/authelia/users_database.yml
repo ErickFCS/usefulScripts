@@ -1,0 +1,4 @@
+users:
+  [username]:
+    displayname: Me
+    password: [authelia crypto hash generate argon2 --password 'YOUR-PASSWORD']

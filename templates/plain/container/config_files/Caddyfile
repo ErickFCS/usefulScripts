@@ -1,0 +1,26 @@
+{
+   default_sni [ip:port of the default cert]
+}
+
+(auth) {
+    forward_auth [auth server ip:port ] {
+        uri /api/verify?rd=https://[domain/ip:port for auth]
+        copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+    }
+}
+
+[protected domain/ip:port] {
+    import auth
+    # basic_auth {
+    #     [username] [caddy hash-password password]
+    # }
+    reverse_proxy [service ip:port]
+}
+
+[domain/ip:port for auth] {
+    reverse_proxy [auth server ip:port]
+}
+
+* {
+    respond 404
+}

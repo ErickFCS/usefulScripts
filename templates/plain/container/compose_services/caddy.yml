@@ -1,0 +1,16 @@
+services:
+  caddy:
+    image: caddy:latest
+    restart: unless-stopped
+    # ports:
+      # - "5006:5006"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:Z
+      - caddy_data:/data:Z
+      - caddy_config:/config:Z
+    # depends_on:
+      # - other service
+
+volumes:
+  caddy_data:
+  caddy_config:

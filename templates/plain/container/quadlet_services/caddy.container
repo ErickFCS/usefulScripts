@@ -1,0 +1,19 @@
+[Unit]
+Description=Caddy reverse proxy
+; Wants=actual.service
+; After=actual.service
+
+[Container]
+Image=docker.io/library/caddy:latest
+ContainerName=caddy
+AutoUpdate=registry
+Network=host
+Volume=/var/local/caddy/Caddyfile:/etc/caddy/Caddyfile:Z
+Volume=/var/local/caddy/data:/data:Z
+Volume=/var/local/caddy/config:/config:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

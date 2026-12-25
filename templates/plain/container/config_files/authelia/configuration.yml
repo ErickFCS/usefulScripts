@@ -1,0 +1,38 @@
+server:
+  address: 0.0.0.0:9091
+
+log:
+  level: info
+
+authentication_backend:
+  file:
+    path: /config/users_database.yml
+
+access_control:
+  default_policy: one_factor
+  rules:
+  - domain: [domain:port of service]
+    policy: one_factor
+
+session:
+  name: authelia_session
+  secret: [secret-1]
+  expiration: 1h
+  inactivity: 15m
+  remember_me: 30d
+  cookies:
+  - domain: [glob of domains using the auth]
+    authelia_url: https://[domain/ip:port for auth]
+
+storage:
+  encryption_key: [secret-2]
+  local:
+    path: /config/db.sqlite3
+
+notifier:
+  filesystem:
+    filename: /config/notifications.txt
+
+identity_validation:
+  reset_password:
+    jwt_secret: [secret-3]
