@@ -1,0 +1,28 @@
+#!/bin/bash
+
+rcloneMount() {
+  mkdir -p ~/$1
+
+  rclone mount $1: ~/$1 \
+    --buffer-size 128M \
+    --dir-cache-time 120h \
+    --drive-chunk-size 128M \
+    --poll-interval 1m \
+    --rc \
+    --rc-no-auth \
+    --vfs-cache-max-age 12h \
+    --vfs-cache-max-size 5G \
+    --vfs-cache-mode full \
+    --vfs-cache-poll-interval 1m \
+    --vfs-fast-fingerprint \
+    --vfs-read-ahead 256M #\
+    # > /dev/null 2>&1 \
+    # & disown
+}
+if [[ -n $1 ]]; then
+  rcloneMount $1
+else
+  echo "You need to provide the remote"
+  exit 1
+fi
+
