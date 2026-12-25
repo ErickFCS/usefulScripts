@@ -5,7 +5,7 @@ alias lla='ls -lA'
 alias l='ls -CF'
 alias reload='. ~/.bashrc'
 
-setpass() {
+function setpass() {
   local pass1 pass2
 
   read -s -p "Enter session password: " pass1
@@ -30,7 +30,7 @@ function enc() {
   else
     input="$(cat)"
   fi
-  printf '%s\n' "$input" | openssl enc -aes-256-cbc -pbkdf2 -a -A -pass pass:"${password:=''}" -nosalt | tr '/+' '_-'
+  printf '%s\n' "$input" | openssl enc -aes-256-cbc -pbkdf2 -a -A -pass fd:3 -nosalt 3<<<"${password:=}" | tr '/+' '_-'
   echo
 }
 export -f enc
@@ -43,14 +43,65 @@ function dec() {
     input="$(cat)"
   fi
   local output
-  output="$(printf '%s\n' "$input" | tr '_-' '/+' | openssl enc -d -aes-256-cbc -pbkdf2 -a -A -pass pass:"${password:=''}" -nosalt 2>/dev/null)"
+  output="$(printf '%s\n' "$input" | tr '_-' '/+' | openssl enc -d -aes-256-cbc -pbkdf2 -a -A -pass fd:3 -nosalt 2>/dev/null 3<<<"${password:=}")"
   if [[ $? -eq 0 ]]; then
     printf '%s\n' "$output"
   else
     echo -n "Error"
+    return -1
   fi
 }
 export -f dec
+
+SECRETS_FILE="${SECRETS_FILE:-$HOME/.secrets.env.enc}"
+function addsecret() {
+    # ensure password is set for this session
+  if [[ -z "${password:-}" ]]; then
+    setpass || return 1
+  fi
+  local key="$1" value="$2" blob
+  [[ -n "$key" && -n "$value" ]] || { echo "Usage: addsecret KEY VALUE" >&2; return 1; }
+  blob="$(enc "$value")" || return 1
+  # remove old entry if present, append new
+  if [[ -f "$SECRETS_FILE" ]]; then
+    grep -v "^$key " "$SECRETS_FILE" > "$SECRETS_FILE.tmp" || true
+    mv "$SECRETS_FILE.tmp" "$SECRETS_FILE"
+  fi
+  printf '%s %s\n' "$key" "$blob" >> "$SECRETS_FILE"
+  chmod 600 "$SECRETS_FILE"
+  echo "Stored $key."
+}
+export -f addsecret
+
+function loadsecrets() {
+    [[ -s "$SECRETS_FILE" ]] || { echo "No secrets file: $SECRETS_FILE" >&2; return 1; }
+    # ensure password is set for this session
+    if [[ -z "${password:-}" ]]; then
+        setpass || return 1
+    fi
+    local key blob val failed=0
+    while read -r key blob; do
+        [[ -z "$key" || "$key" == \#* ]] && continue
+        val="$(dec "$blob")"
+        if [[ "$val" == "Error" ]]; then
+            echo "Failed to decrypt: $key (wrong password?)" >&2
+            failed=1
+            continue
+        fi
+        export "$key=$val"
+    done < "$SECRETS_FILE"
+    (( failed )) && return 1
+    echo "Loaded secrets from $SECRETS_FILE."
+}
+export -f loadsecrets
+
+function rmsecret() {
+    grep -v "^$1 " "$SECRETS_FILE" > "$SECRETS_FILE.tmp" && mv "$SECRETS_FILE.tmp" "$SECRETS_FILE"
+}
+export -f rmsecret
+
+function lssecrets() { awk '{print $1}' "$SECRETS_FILE"; }
+export -f lssecrets
 
 function lsdec() {
   for element in ./*; do
@@ -65,7 +116,7 @@ function lsdec() {
 }
 export -f lsdec
 
-function encfile() {
+function encfn() {
   local basedir="$(dirname $1)"
   local basepath="$(basename $1)"
   local extension=""
@@ -82,9 +133,9 @@ function encfile() {
     echo -n "Error"
   fi
 }
-export -f encfile
+export -f encfn
 
-function decfile() {
+function decfn() {
   local basedir="$(dirname $1)"
   local basepath="$(basename $1)"
   local extension=""
@@ -101,7 +152,7 @@ function decfile() {
     echo -n "Error"
   fi
 }
-export -f decfile
+export -f decfn
 
 function utfdump() {
   local input
